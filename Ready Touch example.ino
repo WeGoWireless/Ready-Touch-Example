@@ -11,11 +11,16 @@ Adafruit:
 "Adafruit invests time and resources providing this open source code,
 please support Adafruit and open-source hardware by purchasing products from Adafruit!"
 
-Use Adafruit Feather ESP32-S3 2MB via board manager or other compatible board.
+Select WeGoWireless RdyTouch2.8 from the WeGoWireless ESP32 Boards package.
+See README.md for installation and the development-network precautions.
 
 Download install the below libraries
 */
 #include <Arduino.h>
+
+// Confirm that the selected board variant matches the Ready Touch 2.8 bus wiring.
+static_assert(SDA == 2 && SCL == 1 && MOSI == 35 && MISO == 37 && SCK == 36 && SS == 39,
+              "Select the WeGoWireless RdyTouch2.8 board in Boards Manager");
 
 // Voltage regulator power to real time clock DS3231, SD card slot, LCD backlight, DSB18B20, optional SCD41, One Wire DS241
 const uint8_t PROGMEM LDO2_EN = 4;
@@ -24,18 +29,18 @@ const uint8_t PROGMEM LDO2_EN = 4;
 const uint8_t PROGMEM RESET = 9;
 
 // TFT 2.8"
-const int8_t VSPI_MISO = 37;
-const int8_t VSPI_MOSI = 35;
-const int8_t VSPI_SCLK = 36;
-const int8_t VSPI_TFT_CS = 39;
+const int8_t VSPI_MISO = MISO;
+const int8_t VSPI_MOSI = MOSI;
+const int8_t VSPI_SCLK = SCK;
+const int8_t VSPI_TFT_CS = SS;
 const int8_t VSPI_TFT_DC = 38;
 const int8_t VSPI_RST = -1;
 const int8_t VSPI_TOUCH_CS = 40;
 const uint8_t PROGMEM TFT_LED = 41;
 
 // i2c
-const uint8_t PROGMEM I2C_SDA_0 = 2;
-const uint8_t PROGMEM I2C_SCL_0 = 1;
+const uint8_t PROGMEM I2C_SDA_0 = SDA;
+const uint8_t PROGMEM I2C_SCL_0 = SCL;
 const uint32_t PROGMEM I2C_FREQUENCY = 100000;  //standard mode 100k, fast mode 400k
 
 // SD
@@ -82,8 +87,9 @@ const char* softAP_ssid = "Ready Touch 2.8";
 const char* softAP_password = "";
 IPAddress apIP(192, 168, 4, 1);
 IPAddress apNetMsk(255, 255, 255, 0);
-char sta_ssid[31];
-char sta_pass[31];
+char sta_ssid[33];  // 32-byte SSID plus terminator
+char sta_pass[65];  // up to 64-byte Wi-Fi key plus terminator
+bool preferencesReady = false;
 
 // TFT
 #include <Adafruit_ILI9341.h>  // https://github.com/adafruit/Adafruit_ILI9341
@@ -322,31 +328,30 @@ void setup()
 }
 
 void setupPreferences() {
-	Prefs.begin("Ready_Touch", false); // Open our namespace (or create it if it doesn't exist) in RO mode.
-
-	bool tpInit = Prefs.isKey("nvsInit"); // Test for the existence of the "already initialized" key.
-
-	if (tpInit == false) {	// If tpInit is 'false', the key "nvsInit" does not yet exist therefore this
-							//  must be our first-time run. We need to set up our Preferences namespace keys. So...
-		Prefs.end();
-		Prefs.begin("Ready_Touch", false); // reopen it in RW mode.
-
-		Prefs.putBool("nvsInit", true);  // Create the "already initialized"  key and store a value.
-		Prefs.end();                             // Close the namespace in RW mode and...
-		Prefs.begin("Ready_Touch", true);
+	preferencesReady = Prefs.begin("Ready_Touch", false);
+	if (!preferencesReady) {
+		Serial.println("Unable to open Ready_Touch preferences");
+		return;
+	}
+	if (!Prefs.isKey("nvsInit")) {
+		Prefs.putBool("nvsInit", true);
 	}
 }
 
 void readPreferences() {
-	Prefs.getString("sta_ssid", sta_ssid, 30);
-	Prefs.getString("sta_pass", sta_pass, 30);
+	if (!preferencesReady) return;
+	Prefs.getString("sta_ssid", "").toCharArray(sta_ssid, sizeof(sta_ssid));
+	Prefs.getString("sta_pass", "").toCharArray(sta_pass, sizeof(sta_pass));
 }
 
-void writePreferences() {
+bool writePreferences() {
+	if (!preferencesReady) return false;
 	Prefs.putString("sta_ssid", sta_ssid);
 	Prefs.putString("sta_pass", sta_pass);
-	Prefs.end();
-	readPreferences();
+	// Verify readback, including an empty passphrase for an open test network.
+	return Prefs.isKey("sta_ssid") && Prefs.isKey("sta_pass") &&
+	       Prefs.getString("sta_ssid", "") == sta_ssid &&
+	       Prefs.getString("sta_pass", "") == sta_pass;
 }
 
 void get_build_date_time() {
@@ -371,7 +376,7 @@ void get_build_date_time() {
 //}
 
 void startClient() {
-	if (sizeof(sta_ssid[0]) != 0) {
+	if (sta_ssid[0] != '\0') {
 		Serial.println("start client");
 		WiFi.disconnect(true);
 		WiFi.hostname("Ready Touch 2.8");
@@ -458,7 +463,7 @@ void startServer() {
 	server.on("/", HTTP_GET, handleRoot);
 	server.on("/status", HTTP_GET, handleStatus);
 	server.on("/scan", HTTP_GET, handleScan);
-	server.on("/savenetwork", handleSaveNetwork);
+	server.on("/savenetwork", HTTP_POST, handleSaveNetwork);
 	server.onNotFound(handleNotFound);
 	server.begin();
 }
@@ -488,24 +493,24 @@ void returnOK() {
 }
 
 void handleSaveNetwork() {
-	char buff[31];
-
-	if (server.args() == 0) {
-		return returnFail("BAD ARGS");
+	if (!server.hasArg("ssid") || !server.hasArg("pass")) {
+		server.send(400, "text/plain", "SSID and password fields are required");
+		return;
 	}
-
-	if (server.hasArg("ssid")) {
-		server.arg("ssid").toCharArray(buff, sizeof(server.arg("ssid"))+1);
-		strcpy(sta_ssid, buff);
+	const String ssid = server.arg("ssid");
+	const String pass = server.arg("pass");
+	if (ssid.length() == 0 || ssid.length() >= sizeof(sta_ssid) ||
+	    pass.length() >= sizeof(sta_pass)) {
+		server.send(400, "text/plain", "Invalid SSID or password length");
+		return;
 	}
-
-	if (server.hasArg("pass")) {
-		server.arg("pass").toCharArray(buff, sizeof(server.arg("pass"))+1);
-		strcpy(sta_pass, buff);
+	ssid.toCharArray(sta_ssid, sizeof(sta_ssid));
+	pass.toCharArray(sta_pass, sizeof(sta_pass));
+	if (!writePreferences()) {
+		server.send(500, "text/plain", "Unable to save network settings");
+		return;
 	}
 	returnOK();
-	writePreferences();
-
 	startClient();
 }
 
@@ -565,9 +570,7 @@ void handleStatus() {
 	strcat(json, ",\"sta_ssid\":\"");
 	strcat(json, sta_ssid);
 	strcat(json, "\"");
-	strcat(json, ",\"sta_pass\":\"");
-	strcat(json, sta_pass);
-	strcat(json, "\"");
+	// Never expose stored Wi-Fi credentials through the status API.
 
 	strcat(json, ",\"in_0\":");
 	sprintf(buff, "%.1f", get_input_Analog(IN0));
@@ -605,10 +608,15 @@ void handleStatus() {
 	sprintf(buff, "%d", WiFi.channel());
 	strcat(json, buff);
 	strcat(json, ",\"bssid\":\"");
-	sprintf(buff, "%02X:%02X:%02X:%02X:%02X:%02X", WiFi.BSSID()[0], WiFi.BSSID()[1], WiFi.BSSID()[2], WiFi.BSSID()[3], WiFi.BSSID()[4], WiFi.BSSID()[5]);
+	const uint8_t* bssid = WiFi.status() == WL_CONNECTED ? WiFi.BSSID() : nullptr;
+	if (bssid) {
+		snprintf(buff, sizeof(buff), "%02X:%02X:%02X:%02X:%02X:%02X", bssid[0], bssid[1], bssid[2], bssid[3], bssid[4], bssid[5]);
+	} else {
+		buff[0] = '\0';
+	}
 	strcat(json, buff);
 	strcat(json, "\",\"txpwr\":");
-	sprintf(buff, "%d", TxPower);
+	snprintf(buff, sizeof(buff), "%.1f", TxPower);
 	strcat(json, buff);
 	//strcat(json, ",\"enc\":");
 	//sprintf(buff, "%s", sta_authmode);
@@ -630,26 +638,8 @@ void handleStatus() {
 }
 
 void handleNotFound() {
-	char buff[50];
-
-	char message[200] = "Not found\n\nURI: ";
-	server.uri().toCharArray(buff, server.uri().length() + 1);
-	strcat(message, buff);
-	strcat(message, "\nMethod: ");
-	strcat(message, (server.method() == HTTP_GET) ? "GET" : "POST");
-	strcat(message, "\nArguments: ");
-	sprintf(buff, "%d", server.args());
-	strcat(message, buff);
-	strcat(message, "\n");
-	for (uint8_t i = 0; i < server.args(); i++) {
-		server.argName(i).toCharArray(buff, server.argName(i).length() + 1);
-		strcat(message, buff);
-		strcat(message, ": ");
-		server.arg(i).toCharArray(buff, server.arg(i).length() + 1);
-		strcat(message, buff);
-		strcat(message, "\n");
-	}
-	server.send(404, "text/plain", message);
+	// Do not echo arbitrary request arguments (which may include credentials).
+	server.send(404, "text/plain", "Not found");
 }
 
 void setTouchRotation(uint8_t n) {

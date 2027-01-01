@@ -1,107 +1,145 @@
 # Ready Touch 2.8
 
-![Ready Touch 2.8](images/Thermostat.png)
-![Ready Touch 2.8](images/AppExample.png)
+A programmable ESP32-S3 touchscreen development platform for Arduino developers, makers and home automation projects. Use it on a desktop stand or mounted on a wall.
 
-Possible applications image one. Image two Included applicaiton located here in this project.
+**[Product information at WeGoWireless.com](https://wegowireless.com/)** · **[WeGoWireless board package](https://github.com/WeGoWireless/WeGoWireless-ESP32-Boards)**
 
-Desktop or wall mount ESP-32 with 2.8" TFT
+![Ready Touch 2.8 thermostat application](images/Thermostat.png)
+![Ready Touch 2.8 hardware demonstration sketch](images/AppExample.png)
 
-## Quick start:
-Attach power to the DC/AC screw terminal connector located on the back, or plug in power adapter to the jack located inside 5.5x2.1 type
-by removing the back case 2 screws.
+The thermostat is an example of what you can build. This repository contains a hardware demonstration sketch, not the complete thermostat application.
 
-USB power: Unscrew the back case two screws. Break away the tabs by the USB connector using long nose pliers (see photos)
-to access USB plug with your cable if you wish to use it on your desktop.
-The tabs are left in place incase you want to wall mount for a nice look using OTA for updates instead of USB.
+## Getting started with Arduino IDE
 
-Power on by pressing center power button for at least one second. A sample application is loaded and source located here.
+### 1. Install the board support
 
-Example program:
-- Press any button to see the display B1 - B4 beep and indicated press.
-- Temperature will display on the screen using the on-board DS18B20 sensor via one wire DS248.
-- Time will display from the RTC DS3231.
-- SD card will be detected when plugged in or removed.
-- Lower touch screen buttons control the three relays.
-- Two inputs displayed in analog reading and OPEN CLOSED status.
-- One input to monitor 5v or external power when on battery. Can be read as analog or digital.
-- Press the power button for at least 5 seconds to power off.
+In Arduino IDE, open **File → Preferences** and add both URLs to **Additional Boards Manager URLs** (one per line in the URL editor):
 
-Use the included application examples on GPIO etc programing usage.
+```text
+https://espressif.github.io/arduino-esp32/package_esp32_index.json
+https://raw.githubusercontent.com/WeGoWireless/WeGoWireless-ESP32-Boards/main/package_wegowireless_esp32_index.json
+```
 
-## Product Details:
-esp32 s3 2MB PSRAM | Ready Touch | Development | Desktop Case
+1. Open **Tools → Board → Boards Manager**.
+2. Install **esp32 by Espressif Systems**. Start with version **3.3.11**, the version tested with the WeGoWireless board package.
+3. Install **WeGoWireless ESP32 Boards**, version **0.1.3**.
+4. Select **Tools → Board → WeGoWireless ESP32 Boards → WeGoWireless RdyTouch2.8**.
 
-## Features:
-- ESP32-S 2MB PSRAM
-- Thermostat style enclosure.
-- Desktop Case L bracket.
-- Wall mount bracket.
-- 320 x 240 color touch screen ILI9488 with touch screen TSC2046 controller.
-- LCD backlight brightness controllable via GPIO.
-- Piezo speaker controllable via GPIO LED PWM etc to set your own frequency and loudness.
-- Power controller. Press 1 second on, 5 seconds off.
-- 3 2A latching relays. Set the relay on or off and it latches requiring no extra power. 6 GPIOs to set on off states.
-- Jumper to connect power to relay contact to supply power to external screw terminal if you wish to connect high power relays.
-- Battery management I2C MAX1704 and MCP73831 lion charger.
-- 2-pin JST-PH Lithium-ion polymer connector. Please only use battery with internal protection circuit such as Adafruit versions.
-- Charge LED visible from the side.
-- SD card slot accessable from side of case.
-- USB port accessable from side of case. Surge protection and reverse diode protection from connected power supply.
-- Real time temperature compensated clock DS3231 I2C with backup battery holder.
-- One-Wire I2C DS248. Connect as many devices as you like. Connector supplying resettable fuse for power and signal.
-- DS18B20 tempature sensor.
-- Optional SCD41 sensor.
-- 2 GPIO inputs. EOL (end of line 2k security system to monitor short, open, contact closure, contact open) or simply connect contact.
-- 2 power connectors 5-24v AC/DC. 5.5/2.1 connector or screw terminal
-- Boot reset buttons.
-- 4 gpio buttons located on the front of the case.
-- Prototype area to add your own IC. GPIO and I2C available at that location.
+The WeGoWireless board package reuses the Espressif Arduino-ESP32 core; it does not bundle or fork the core. The older Adafruit Feather board selection is no longer the recommended configuration.
 
-## Usage:
-Unit can sit on your desktop for easy development. Desktop case makes it easy to see and press the screen or buttons. Use it for weather,
-fridge monitoring, thermostat, the list goes on.
-![Ready Touch 2.8](images/Top-Notes.jpg)
-![Ready Touch 2.8](images/Bottom-Notes.jpg)
+For Arduino CLI or tooling, the fully qualified board name (FQBN) is:
 
-## PCB:
-![Ready Touch 2.8](images/PCB-Bottom.jpg)
+```text
+WeGoWireless:esp32:wegowireless_rdytouch_2_8
+```
 
-## Purchasing
-WeGoWireless.com website or may be found on EBay and Amazon.
+Board configuration defaults:
 
-## Package included:
-ESP32 board (mounted inside enclosure)
-Plastic enclosure
-Desktop L bracket
-Wallmount bracket
+| Setting | Value |
+| --- | --- |
+| MCU | ESP32-S3 |
+| CPU Frequency | 240 MHz (WiFi) |
+| Flash | 8 MB, QIO 80 MHz |
+| PSRAM | QSPI PSRAM (2 MB hardware) |
+| USB Mode | Hardware CDC and JTAG |
+| USB CDC On Boot | Enabled |
+| Upload Mode | UART0 / Hardware CDC |
+| Partition Scheme | OTA Max App (No SPIFFS) |
+| Upload Speed | 921600 (reduce if uploads are unreliable) |
+| Erase All Flash Before Sketch Upload | Disabled |
 
-Schematic NOT included. I don't provide technical assistance please make sure you are familiare with the product before purchasing.
+The default partition table supports two application slots, each 4,128,768 bytes. When migrating from firmware installed with a different partition table, perform the first upload over USB; normal OTA updates do not replace the partition table. Back up any settings or data you need before changing partitions or erasing flash.
 
-Please, for your saftey use only Lithium Ion Polymer Battery with protection like the ones offered on Adafruits site.
+See the [board package repository](https://github.com/WeGoWireless/WeGoWireless-ESP32-Boards) for the current package details and board definitions.
 
-Documention can be found on the WeGoWireless.com website.
+### 2. Install the libraries
 
-## Software
-A sample arduino app is located here in this repository. Gives examples on how to setup io, tft, wifi etc. A web page example is included.
-Setup:
-1. Connect your phone or laptop to WiFi "Ready Touch 2.8"
-2. Open a web browser url at http://192.168.4.1" no https.
-3. You can view inputs and network here.
-4. Press the "Change WiFi Network" to scan for available networks. click on an SSID then enter the password in the input box. 
-5. Press the "Connect" button. The ESP32 will connect to your access point and you can access the ESP32 via IP address on your network.
-ESPmDNS is installed so you can also connect using "http://ReadyTouch.local"
-You will need Windows bonjour service, install Bonjour (http://www.apple.com/support/bonjour/).
+Use Arduino IDE's Library Manager to install the following libraries by name (and accept any dependency prompts):
 
-DNSServer is installed
+| Library | Purpose |
+| --- | --- |
+| [Adafruit ILI9341](https://github.com/adafruit/Adafruit_ILI9341) | TFT display |
+| [Adafruit GFX Library](https://github.com/adafruit/Adafruit-GFX-Library) | Graphics |
+| [Adafruit BusIO](https://github.com/adafruit/Adafruit_BusIO) | Adafruit library dependency |
+| [XPT2046_Touchscreen](https://github.com/PaulStoffregen/XPT2046_Touchscreen) | Resistive touch |
+| [Adafruit DS248x](https://github.com/adafruit/Adafruit_DS248x) | One-Wire bridge |
+| [RTClib](https://github.com/adafruit/RTClib) | DS3231 real-time clock |
+| [Adafruit MAX1704X](https://github.com/adafruit/Adafruit_MAX1704X) | Battery fuel gauge |
 
-No need to cut the tabs on the case for USB if you wish to just update the software using OTA.
-OTA server is running on "ready Trouch 2.8" host name.
+The ESP32 core supplies Wire, SPI, SD, WiFi, WebServer, DNSServer, ESPmDNS, Preferences and ArduinoOTA. If a library is not available in Library Manager, install its upstream release ZIP using **Sketch → Include Library → Add .ZIP Library**.
 
-![Ready Touch 2.8](images/FirmwareWebPageMain640.png)
-![Ready Touch 2.8](images/FirmwareWebPageScan640.png)
+### 3. Open and upload the sketch
 
-## From the creator
-Thank you,
-from WeGoWireless.com. I appriciate your interest in my products. Much time has been spent by me to offer this to everyone.
-Hope you like it!
+Download or clone the repository. In Arduino IDE the sketch folder must be named **Ready Touch example** to match **Ready Touch example.ino**. If downloading the GitHub ZIP, rename the extracted repository folder accordingly. Keep the font headers, `html.h` and `images/` folder with the sketch.
+
+1. Open `Ready Touch example.ino`.
+2. Confirm **WeGoWireless RdyTouch2.8** is selected.
+3. Connect a USB-C data cable to the controller and power it on with the center button (hold for about one second).
+4. Select the detected serial port, then **Verify** and **Upload**.
+5. Open Serial Monitor at 115200 baud.
+
+If USB upload fails, use the rear BOOT and RESET buttons to enter the ESP32-S3 download mode: hold BOOT, briefly press RESET, then release BOOT and select the bootloader port. Lower the upload speed if needed. Use a development unit with no external loads connected while testing relay behavior.
+
+### Visual Studio with Visual Micro
+
+Install the same Arduino board packages and libraries, then open `Ready Touch example.sln`. Select **WeGoWireless RdyTouch2.8** and your actual USB port in Visual Micro; rebuild so it regenerates local IntelliSense and toolchain paths. The checked-in Visual Micro project originated with an older ESP32 core and Adafruit board selection; do not rely on its cached settings.
+
+### Compatibility status
+
+The board package identifies Arduino-ESP32 3.3.11 as tested. The example migration has not yet been verified with a clean compile and physical Ready Touch 2.8 test under that core. Report issues with the board package/core and library versions, build log and hardware revision.
+
+## Hardware demonstration
+
+- Press the four programmable front buttons to see the B1–B4 indicators and hear the piezo.
+- Read the onboard DS18B20 temperature sensor via the DS248x One-Wire bridge.
+- Display time from the DS3231 RTC.
+- Detect and mount the microSD card.
+- Toggle the three latching relays using touch buttons.
+- View analog and contact/EOL input values and external-power sensing.
+- Hold the center power button for approximately five seconds to switch off.
+
+## Network demonstration
+
+The sketch starts the **Ready Touch 2.8** Wi-Fi access point and serves a local web interface at [http://192.168.4.1](http://192.168.4.1). Connect a phone or computer to the access point, open the page, and use **Change WiFi Network** to select a network and enter its password. After connecting, use the controller's LAN IP address or `http://ReadyTouch.local` where mDNS is supported.
+
+**Development use only:** this example uses an open configuration access point, plain HTTP and unauthenticated OTA. Use it on an isolated, trusted test network with a disposable Wi-Fi credential, never expose it to the Internet, and secure or disable the setup web server, AP and OTA in your own deployment. OTA requires a compatible installed partition layout and reachable device. Firmware updates can alter relay states; disconnect external loads before testing.
+
+![Local status page](images/FirmwareWebPageMain640.png)
+![Wi-Fi scan page](images/FirmwareWebPageScan640.png)
+
+## Hardware overview
+
+- ESP32-S3-WROOM-1, 8 MB flash and 2 MB PSRAM.
+- 2.8-inch 320 × 240 color TFT with resistive touch (the example uses Adafruit ILI9341 and XPT2046_Touchscreen libraries).
+- GPIO-controlled backlight, piezo speaker, four programmable buttons and a separate power button.
+- Three normally-open 2 A latching relays, two GPIO/contact/EOL inputs and external-power sensing.
+- DS3231 RTC with backup battery holder, on-board DS18B20, DS248x One-Wire bridge and optional SCD41.
+- 2-pin JST-PH battery connector, MAX1704x fuel gauge, MCP73831 charger and visible charge LED.
+- Side-access microSD and USB-C, rear BOOT/RESET buttons, prototyping area with I²C and GPIO.
+- 5–24 V AC/DC power input via screw terminal or 5.5 × 2.1 mm jack.
+- Desktop stand and wall mounting options.
+
+The board package provides the following standard Arduino pin aliases; the sketch contains the remaining peripheral pin definitions.
+
+| Bus | Signal | GPIO |
+| --- | --- | --- |
+| I²C | SDA / SCL | 2 / 1 |
+| SPI | MOSI / MISO / SCK / SS | 35 / 37 / 36 / 39 |
+
+![Front controls](images/Top-Notes.jpg)
+![Rear connections](images/Bottom-Notes.jpg)
+![PCB and components](images/PCB-Bottom.jpg)
+
+### Hardware and power precautions
+
+Use only a compatible **protected 3.7 V lithium-polymer battery**. Disconnect power before removing the enclosure or modifying its USB-access breakaway tabs. Use a compatible low-voltage supply and verify wiring, relay load ratings and application-specific protection. The latching relays retain mechanical state without coil power; the demo is not a safety controller and must not be relied on for critical heat, refrigeration or equipment protection.
+
+## Build your own applications
+
+Possible projects include thermostats, temperature monitoring, weather displays and custom local control panels. The hardware demonstration is a starting point for developing your own application.
+
+## Purchasing and support
+
+See [WeGoWireless.com](https://wegowireless.com/) for product information and availability. Intended for developers familiar with ESP32 programming and electronics. A schematic is not included. The software is provided under the [repository license](LICENSE.txt).
+
+Thank you for supporting WeGoWireless!

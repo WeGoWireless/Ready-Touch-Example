@@ -399,11 +399,11 @@ const char home[] PROGMEM = R"rawliteral(
                         </div>
                         <p>
                             <b>SSID:</b><br>
-                            <input id="sta_ssid" type="text" autocapitalize="none">
+                            <input id="sta_ssid" type="text" autocapitalize="none" maxlength="32">
                         </p>
                         <p>
-                            <b>Passkey:</b><br>
-                            <input type="password" autocapitalize="none" id="sta_pass"><br />
+                            <b>Passkey (enter again when changing network):</b><br>
+                            <input type="password" autocapitalize="none" id="sta_pass" autocomplete="new-password" maxlength="64"><br />
                             <div>
                                 <input id="chk_pass" type="checkbox" onclick="togglePass()">
                                 <label for="chk_pass">Show password</label>
@@ -483,11 +483,11 @@ const char home[] PROGMEM = R"rawliteral(
                                 } else if (res.mode == "STA") {
                                     ge('wired_view').style.display = "none";
                                     ge('sta_view').style.display = "block";
-                                    ocument.getElementById('ap_view').style.display = "none";
+                                    ge('ap_view').style.display = "none";
                                 } else if (res.mode == "AP") {
                                     ge('wired_view').style.display = "none";
                                     ge('sta_view').style.display = "none";
-                                    ocument.getElementById('ap_view').style.display = "block";
+                                    ge('ap_view').style.display = "block";
                                 } else if (res.mode == "STA+AP") {
                                     ge('wired_view').style.display = "none";
                                     ge('sta_view').style.display = "block";
@@ -507,7 +507,7 @@ const char home[] PROGMEM = R"rawliteral(
                             dns.innerText = res.dns;
 
                             sta_ssid.value = res.sta_ssid;
-                            sta_pass.value = res.sta_pass;
+                            // Passwords are never returned by the device.
 
                             if (settingRunning) setTimeout(loadValues, reloadPeriod);
                         } else settingRunning = false;
@@ -693,12 +693,13 @@ const char home[] PROGMEM = R"rawliteral(
                         alert("ERROR[" + status + "]: " + responseText);
                     } else {
                         btn_wifiSave.innerText = "Saved";
+                        sta_pass.value = "";
                     }
                 }
                                 
                 btn_wifiSave.onclick = function (e) {
                     btn_wifiSave.innerText = 'Saving';
-                    if (sta_ssid === "") {
+                    if (sta_ssid.value === "") {
                         alert("Please select network");
                     } else {
                         btn_wifiSave.innerText = "Saving";
