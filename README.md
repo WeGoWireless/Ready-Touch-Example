@@ -86,7 +86,7 @@ Install the same Arduino board packages and libraries, then open `Ready Touch ex
 
 ### Compatibility status
 
-The board package identifies Arduino-ESP32 3.3.11 as tested. The example migration has not yet been verified with a clean compile and physical Ready Touch 2.8 test under that core. Report issues with the board package/core and library versions, build log and hardware revision.
+The board package identifies Arduino-ESP32 3.3.11 as tested. The maintainer has successfully compiled the migrated example and confirmed that it operates on Ready Touch 2.8 hardware. This is a functional hardware demonstration; complete regression testing and a reproducible clean build across library versions have not yet been established. Report issues with the board package/core and library versions, build log and hardware revision.
 
 ## Hardware demonstration
 
